@@ -137,6 +137,8 @@
   .stat-row:first-of-type{border-top:none;}
   .stat-row b{font-size:19px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums;}
   .stat-row.main b{color:var(--brand); font-size:23px;}
+  .stat-row.sub{padding:2px 0 2px 14px; font-size:13px; border-top:none;}
+  .stat-row.sub b{font-size:14px; text-align:right;}
   .home-btns{display:flex; flex-direction:column; gap:11px;}
   .warn{display:none; background:var(--accent-soft); border:1px solid var(--warn-line); color:var(--warn-ink);
     border-radius:var(--r); padding:12px 14px; font-size:13px; line-height:1.6;}
@@ -168,6 +170,13 @@
   .exam-row .ebest{flex:none; font-size:12px; font-weight:700; color:var(--brand-dark);
     background:var(--brand-soft); border-radius:999px; padding:4px 10px; white-space:nowrap;}
   .exam-row.off .ebest{background:var(--dim); color:var(--ink-soft);}
+
+  /* 解説閲覧の言葉さがし */
+  .search-box{margin:0 0 14px;}
+  .search-input{display:block; width:100%; min-height:46px; padding:9px 12px; font-family:inherit; font-size:16px; color:var(--ink);
+    background:var(--card); border:2px solid var(--line); border-radius:12px;}
+  .search-input:focus-visible{outline:3px solid var(--brand); outline-offset:2px;}
+  .search-count{margin:8px 0; font-size:13.5px; color:var(--ink-soft); min-height:1.4em;}
 
   /* ============ 出題 ============ */
   .q-text{font-size:calc(16px*var(--fs,1)); line-height:1.8; white-space:pre-wrap; text-align:left;
@@ -227,6 +236,8 @@
   .src-line{font-size:calc(11.5px*var(--fs,1)); color:var(--ink-soft); line-height:1.6; margin:0 0 16px;
     padding-left:9px; border-left:3px solid var(--line); overflow-wrap:anywhere;}
   .result-foot{margin-top:auto; text-align:center;}
+  .mark-btn{margin-bottom:10px;}
+  .mark-btn[aria-pressed="true"]{background:var(--brand-soft); border-color:var(--brand-dark);}
 
   /* ============ 採点結果 ============ */
   .score-big{text-align:center; margin:10px 0 2px; font-weight:800; color:var(--brand);
@@ -255,8 +266,8 @@
   #fig-overlay img{display:block; width:100%; max-width:none; height:auto; margin:0 auto;
     background:#fff; border-radius:6px;}
   .fig-close{position:fixed; top:calc(10px + env(safe-area-inset-top)); right:12px; z-index:51;}
-  #pick-overlay,#field-overlay,#backup-overlay{display:none; place-items:center;}
-  #pick-overlay.show,#field-overlay.show,#backup-overlay.show{display:grid;}
+  #pick-overlay,#field-overlay,#backup-overlay,#review-overlay{display:none; place-items:center;}
+  #pick-overlay.show,#field-overlay.show,#backup-overlay.show,#review-overlay.show{display:grid;}
   .pickbox{background:var(--card); border-radius:18px; box-shadow:var(--shadow); padding:20px 18px 14px;
     width:100%; max-width:330px; text-align:center; max-height:88vh; overflow-y:auto;}
   .pickbox h2{margin:0 0 4px; font-size:17px; color:var(--brand-dark);}
@@ -351,6 +362,9 @@
       <div class="stat-row main"><span>総正答率</span><b id="home-rate">まだなし</b></div>
       <div class="stat-row"><span>総解答数</span><b id="home-total">0</b></div>
       <div class="stat-row"><span>科目A(旧午前)</span><b id="home-a">まだなし</b></div>
+      <div class="stat-row sub"><span>テクノロジ系</span><b id="home-t">まだなし</b></div>
+      <div class="stat-row sub"><span>マネジメント系</span><b id="home-m">まだなし</b></div>
+      <div class="stat-row sub"><span>ストラテジ系</span><b id="home-s">まだなし</b></div>
       <div class="stat-row"><span>科目B</span><b id="home-b">まだなし</b></div>
       <div class="week">
         <p class="week-sum" id="week-sum">直近7日: まだなし</p>
@@ -380,7 +394,7 @@
       <div class="foot-row">
         <button class="linkbtn" id="reset-btn">学習記録をリセット</button>
         <div class="foot-right">
-          <span class="ver" id="app-version">v0.2.6</span>
+          <span class="ver" id="app-version">v0.2.8</span>
           <button class="iconbtn small" id="theme-btn" title="夜の色にする" aria-label="配色を切り替える" aria-pressed="false">🌙</button>
         </div>
       </div>
@@ -395,6 +409,11 @@
       <span class="pill" id="exams-pill">本試験モード</span>
     </div>
     <h2 class="sec-title" id="exams-title">回を選んで挑戦</h2>
+    <div class="search-box" id="search-box" style="display:none">
+      <input class="search-input" type="search" id="search-input" placeholder="言葉で探す(全部の回から)" aria-label="問題・選択肢・解説を言葉で探す" autocomplete="off" spellcheck="false">
+      <p class="search-count" id="search-count" role="status" aria-live="polite"></p>
+      <div class="exam-list" id="search-list"></div>
+    </div>
     <div id="exam-list">
       <h3 class="list-head" id="head-a">科目A(旧午前)</h3>
       <div class="exam-list" id="exam-list-a"></div>
@@ -463,6 +482,7 @@
     </div>
     <p class="src-line" id="r-source"></p>
     <div class="result-foot">
+      <button class="btn btn-sub mark-btn" id="mark-btn" type="button" aria-pressed="false" style="display:none">🔖 あとで見直す</button>
       <!-- 解説閲覧モードのときだけ出す前後移動 -->
       <div class="browse-nav" id="browse-nav">
         <button class="btn btn-sub" id="browse-prev">前の問題</button>
@@ -483,6 +503,7 @@
     </div>
     <div class="score-big"><span id="score-num">0</span><span class="u"> / </span><span id="score-total">0</span><span class="u"> 正解</span></div>
     <p class="score-line" id="score-line"></p>
+    <p class="score-line" id="score-time"></p>
     <p class="score-note" id="score-note"></p>
     <div class="score-grid" id="score-grid"></div>
     <div class="score-btns">
@@ -513,6 +534,17 @@
     <button class="pick-item sub" id="pick-s"><span>ストラテジ系</span><span class="pn" id="pick-n-s"></span></button>
     <button class="pick-item" id="pick-b"><span>科目B 全部</span><span class="pn" id="pick-n-b"></span></button>
     <button class="linkbtn" id="pick-cancel">キャンセル</button>
+  </div>
+</div>
+
+<!-- ============ 復習の中身えらび(見直す印があるときだけ) ============ -->
+<div class="overlay" id="review-overlay">
+  <div class="pickbox">
+    <h2>復習</h2>
+    <p>解く問題をえらんでください</p>
+    <button class="pick-item" id="review-wrong" type="button"><span>間違えた問題</span><span class="pn" id="review-n-wrong"></span></button>
+    <button class="pick-item" id="review-marks" type="button"><span>🔖 見直す印の問題</span><span class="pn" id="review-n-marks"></span></button>
+    <button class="linkbtn" id="review-cancel" type="button">キャンセル</button>
   </div>
 </div>
 
@@ -560,7 +592,7 @@
 (function(){
   "use strict";
 
-  var VERSION="0.2.6";
+  var VERSION="0.2.8";
   var STORAGE_KEY="feexam.save.v1";
   var THEME_KEY="feexam.theme.v1";                      // 学習記録とは別キー＝リセットでは消えない
   var THEME_META={ light:"#3f51b5", dark:"#131722" };   // ブラウザのバーの色
@@ -607,8 +639,8 @@
   // データファイルが1つも無くても落ちないよう、必ず既定値を用意する
   var DATA=window.FE_DATA||{};
 
-  var save={ answers:{}, best:{}, decks:{}, days:{} };
-  var mode=null;        // "exam" | "random" | "review" | "browse"
+  var save={ answers:{}, best:{}, decks:{}, days:{}, marks:{} };   // marks=ランダム演習・復習で付けた「あとで見直す」印 qid -> 1
+  var mode=null;        // "exam" | "random" | "review" | "marks" | "browse"
   var deckKey=null;     // ランダム演習のプール識別 "a"/"T"/"M"/"S"/"b"
   var seq=[], seqIdx=0; // 本試験/復習の出題キュー(qidの配列)
   var current=null;     // {tag,pack,q,qid}
@@ -636,6 +668,7 @@
         if(s.best&&typeof s.best==="object"&&!Array.isArray(s.best)) save.best=s.best;
         if(s.decks&&typeof s.decks==="object"&&!Array.isArray(s.decks)) save.decks=s.decks;
         if(s.days&&typeof s.days==="object"&&!Array.isArray(s.days)) save.days=s.days;
+        if(s.marks&&typeof s.marks==="object"&&!Array.isArray(s.marks)) save.marks=s.marks;
       }
     }catch(e){}
   }
@@ -784,6 +817,24 @@
     return { c:c, w:w, n:n, rate: n?Math.round(c*100/n):null };
   }
   function rateText(t){ return t.rate==null ? "まだなし" : t.rate+"% ("+t.n+"問)"; }
+  // 科目Aの テクノロジ(T)・マネジメント(M)・ストラテジ(S) ごと(問題データの cat)
+  function tallyCat(){
+    var out={ T:{c:0,n:0}, M:{c:0,n:0}, S:{c:0,n:0} };
+    for(var qid in save.answers){
+      if(kindOfQid(qid)!=="A") continue;
+      var f=findQ(qid), t=f&&out[f.q.cat];
+      if(!t) continue;
+      var a=save.answers[qid]||{};
+      t.c+=(a.c||0); t.n+=(a.c||0)+(a.w||0);
+    }
+    for(var k in out) out[k].rate = out[k].n?Math.round(out[k].c*100/out[k].n):null;
+    return out;
+  }
+  function markedQids(){
+    var out=[];
+    for(var qid in save.marks){ if(save.marks[qid] && findQ(qid)) out.push(qid); }
+    return out;
+  }
   // 「最後に解いたとき不正解」かつ、いま読み込めている問題だけ
   function wrongQids(){
     var out=[];
@@ -850,6 +901,10 @@
     el("home-total").textContent = all.n;
     el("home-a").textContent = rateText(tally("A"));
     el("home-b").textContent = rateText(tally("B"));
+    var cats=tallyCat();
+    el("home-t").textContent = rateText(cats.T);
+    el("home-m").textContent = rateText(cats.M);
+    el("home-s").textContent = rateText(cats.S);
 
     renderWeek();
     var rs=readExamSave(), rsb=el("btn-resume");
@@ -860,9 +915,9 @@
     } else { rsb.style.display="none"; }
     el("btn-field").disabled=(poolQids("b").length===0);
 
-    var n=wrongQids().length, rb=el("btn-review");
-    rb.textContent="🔁 間違えた問題を復習 ("+n+"件)";
-    rb.disabled=(n===0);
+    var n=wrongQids().length, mn=markedQids().length, rb=el("btn-review");
+    rb.textContent="🔁 間違えた問題を復習 ("+n+"件"+(mn?"・🔖"+mn+"件":"")+")";
+    rb.disabled=(n===0 && mn===0);
 
     // データ未配置でも画面は生きているが、押しても意味が無いボタンは止める
     var total=poolQids(null).length, warn=el("data-warn");
@@ -915,6 +970,60 @@
     el("exams-title").textContent = browsing ? "回を選んで解説を読む" : "回を選んで挑戦";
     renderExamList(el("exam-list-a"), "A", browsing);
     renderExamList(el("exam-list-b"), "B", browsing);
+    el("search-box").style.display = browsing?"":"none";
+    el("search-input").value="";
+    renderSearch();
+  }
+  /* ---- 言葉さがし(解説閲覧)。全角半角・大文字小文字・ひらがなカタカナを区別しない ---- */
+  function normWord(s){
+    s=String(s||"");
+    if(s.normalize) s=s.normalize("NFKC");
+    return s.toLowerCase().replace(/[\u30a1-\u30f6]/g, function(c){ return String.fromCharCode(c.charCodeAt(0)-0x60); });
+  }
+  function stripTags(html){
+    return String(html||"").replace(/<[^>]*>/g,"").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,"&");
+  }
+  var searchCache={};   // qid -> 照らし合わせ用の文字(はじめて使うときに作る)
+  function searchTextOf(f){
+    var s=searchCache[f.qid];
+    if(s==null){
+      var parts=[f.q.question].concat(f.q.choices||[], [f.q.explanation]);
+      s=searchCache[f.qid]=normWord(parts.map(stripTags).join("\n"));
+    }
+    return s;
+  }
+  // 空白で区切った言葉を ぜんぶ含む問題(回の新しい順・問番号順)
+  function searchQids(query){
+    var words=normWord(query).split(/\s+/).filter(function(w){ return !!w; }), out=[];
+    if(!words.length) return out;
+    allTags().forEach(function(tag){
+      sortedQuestions(tag).forEach(function(q){
+        var qid=qidOf(tag,q.q), t=searchTextOf({qid:qid,q:q});
+        for(var i=0;i<words.length;i++){ if(t.indexOf(words[i])<0) return; }
+        out.push(qid);
+      });
+    });
+    return out;
+  }
+  var searchTimer=null, browseFrom="list";   // browseFrom="search" のとき「一覧にもどる」は さがした結果へ
+  function renderSearch(){
+    clearTimeout(searchTimer);
+    var query=el("search-input").value||"", box=el("search-list"), has=!!normWord(query).replace(/\s+/g,"");
+    var found=has?searchQids(query):[];
+    box.innerHTML="";
+    el("search-count").textContent = has ? (found.length ? found.length+"件" : "0件(見つかりませんでした)") : "";
+    el("exam-list").style.display = has?"none":"";
+    found.forEach(function(qid,i){
+      var f=findQ(qid);
+      var b=document.createElement("button");
+      b.type="button"; b.className="exam-row"+(kindOfTag(f.tag)==="B"?" kb":"");
+      var body=document.createElement("div"); body.className="ebody";
+      var nm=document.createElement("div"); nm.className="ename"; nm.textContent=qTagLabel(f.tag,f.q.q);
+      var sub=document.createElement("div"); sub.className="esub"; sub.textContent=plainHead(f.q.question,30);
+      body.appendChild(nm); body.appendChild(sub); b.appendChild(body);
+      b.addEventListener("click", function(){ browseSeq=found.slice(); browseFrom="search"; showBrowse(i); });
+      box.appendChild(b);
+    });
   }
 
   /* ---- デッキ(ランダム演習) ---- */
@@ -961,10 +1070,10 @@
     var any=(seqIdx>0 || phase==="check"), k;
     for(k in picks){ any=true; break; }
     for(k in flags){ any=true; break; }
-    if(!any) return;                       // まだ1問も答えていない最初の画面は残さない
+    if(!any){ clearExamSave(); return; }   // まだ1問も答えていない最初の画面は残さない(付けた印を外したときの前の保存も消す)
     try{
       localStorage.setItem(EXAM_KEY, JSON.stringify({ v:1, tag:examTag, seq:seq, idx:seqIdx, phase:phase,
-        picks:picks, flags:flags, revisiting:!!revisiting, el:Math.max(0, Date.now()-timerStart), at:Date.now() }));
+        picks:picks, flags:flags, revisiting:!!revisiting, el:elapsedMs(), at:Date.now() }));
     }catch(e){}
   }
   // 保存を読んで、いま読み込めているデータと合うものだけ返す(合わなければ null)
@@ -997,6 +1106,7 @@
     mode="exam"; examTag=s.tag; examTitle=examTitleOf(s.tag);
     picks=s.picks; flags=s.flags; seq=s.seq; seqIdx=s.idx; revisiting=s.revisiting;
     stopTimer(); timerStart=Date.now()-s.el; tickTimer(); timerId=setInterval(tickTimer,1000);
+    if(document.visibilityState==="hidden") pauseClock();
     if(s.phase==="check"){ openCheck(); return; }
     current=findQ(seq[seqIdx]);
     if(!current){ clearExamSave(); goHome(); return; }
@@ -1024,6 +1134,26 @@
     if(!current){ goHome(); return; }
     renderQuestion();
   }
+
+  // 見直す印の問題だけをひと回り(外すのは自分でボタンを押したとき)
+  function startMarks(){
+    var list=markedQids();
+    if(!list.length){ goHome(); return; }
+    mode="marks"; stopTimer();
+    seq=shuffle(list); seqIdx=0;
+    current=findQ(seq[0]);
+    if(!current){ goHome(); return; }
+    renderQuestion();
+  }
+  function openReview(){
+    var n=wrongQids().length, m=markedQids().length;
+    if(!m){ if(n) startReview(); return; }
+    el("review-n-wrong").textContent=n+"問";
+    el("review-n-marks").textContent=m+"問";
+    el("review-wrong").disabled=(n===0);
+    el("review-overlay").classList.add("show");
+  }
+  function closeReview(){ el("review-overlay").classList.remove("show"); }
 
   function renderFigs(box, figs){
     box.innerHTML="";
@@ -1068,11 +1198,10 @@
       box.appendChild(b);
     });
     answered=false;
-    // 本試験モードだけ「わからない」「あとで見直す」
-    el("exam-tools").classList.toggle("show", mode==="exam");
-    var fb=el("flag-btn");
-    fb.setAttribute("aria-pressed", (mode==="exam" && flags[c.qid]) ? "true" : "false");
-    fb.textContent = (mode==="exam" && flags[c.qid]) ? "🔖 見直す印あり" : "🔖 あとで見直す";
+    // 「わからない」は本試験モードだけ。「あとで見直す」はランダム演習・復習でも出す
+    el("exam-tools").classList.add("show");
+    el("skip-btn").style.display=(mode==="exam")?"":"none";
+    showMark(el("flag-btn"), mode==="exam" ? !!flags[c.qid] : !!save.marks[c.qid]);
     show("quiz");
     if(mode==="exam") saveExam("quiz");
   }
@@ -1145,17 +1274,29 @@
     show("check");
     saveExam("check");
   }
+  function showMark(btn, on){
+    btn.setAttribute("aria-pressed", on?"true":"false");
+    btn.textContent = on ? "🔖 見直す印あり" : "🔖 あとで見直す";
+  }
+  function toggleMark(qid){
+    if(save.marks[qid]) delete save.marks[qid]; else save.marks[qid]=1;
+    persist();
+    return !!save.marks[qid];
+  }
   function toggleFlag(){
-    if(mode!=="exam" || !current || answered) return;
+    if(!current || answered) return;
+    if(mode!=="exam"){
+      if(mode==="random" || mode==="review" || mode==="marks") showMark(el("flag-btn"), toggleMark(current.qid));
+      return;
+    }
     var on=!flags[current.qid];
     if(on) flags[current.qid]=true; else delete flags[current.qid];
-    var fb=el("flag-btn");
-    fb.setAttribute("aria-pressed", on?"true":"false");
-    fb.textContent = on ? "🔖 見直す印あり" : "🔖 あとで見直す";
+    showMark(el("flag-btn"), on);
     saveExam("quiz");
   }
 
   function finishExam(){
+    var took=elapsedMs();
     stopTimer(); clearExamSave();
     var correct=0;
     seq.forEach(function(qid){
@@ -1166,7 +1307,7 @@
     });
     if(save.best[examTag]==null || correct>save.best[examTag]) save.best[examTag]=correct;
     persist();
-    lastScore={ tag:examTag, correct:correct, total:seq.length };
+    lastScore={ tag:examTag, correct:correct, total:seq.length, ms:took };
     renderScore(); show("score");
   }
 
@@ -1223,9 +1364,20 @@
     renderRecap(f);
     setResultFoot(false);
     el("next-btn").textContent = backToScore ? "採点結果にもどる" : "次へ";
+    // 正解したが自信のない問題を残せるよう、ランダム演習・復習の解説にも印のボタン
+    var mb=el("mark-btn"), canMark=!backToScore && (mode==="random" || mode==="review" || mode==="marks");
+    mb.style.display = canMark?"":"none";
+    if(canMark) showMark(mb, !!save.marks[f.qid]);
     show("result");
   }
   function nextPractice(){
+    if(mode==="marks"){
+      seqIdx++;
+      while(seqIdx<seq.length && !findQ(seq[seqIdx])) seqIdx++;
+      if(seqIdx>=seq.length){ goHome(); toast("見直す印の問題を、ひと回りしました"); return; }
+      current=findQ(seq[seqIdx]);
+      renderQuestion(); return;
+    }
     if(mode==="review"){
       seqIdx++;
       if(seqIdx>=seq.length){ startReview(true); return; }   // 復習デッキは毎回作り直す
@@ -1243,7 +1395,7 @@
   function openBrowse(tag){
     var p=DATA[tag];
     if(!p||!p.questions||!p.questions.length) return;
-    mode="browse"; browseTag=tag; browseIdx=0;
+    mode="browse"; browseTag=tag; browseIdx=0; browseFrom="list";
     browseSeq=sortedQuestions(tag).map(function(q){ return qidOf(tag,q.q); });
     renderBrowseList(); show("browse");
   }
@@ -1285,6 +1437,7 @@
     renderTopic(f.q);
     renderRecap(f);
     setResultFoot(true);
+    el("mark-btn").style.display="none";
     show("result");
   }
 
@@ -1296,6 +1449,7 @@
     el("score-total").textContent=lastScore.total;
     var need=Math.ceil(lastScore.total*PASS_RATE);
     el("score-line").textContent="合格の目安: "+need+"問以上(60%)";
+    el("score-time").textContent="かかった時間: "+fmtTook(lastScore.ms);
     el("score-note").textContent=TIME_NOTE;
     var g=el("score-grid"); g.innerHTML="";
     seq.forEach(function(qid,i){
@@ -1311,10 +1465,20 @@
   }
 
   /* ---- タイマー(本試験モードの参考表示・カウントアップ) ---- */
-  function fmtTime(sec){ return ("0"+Math.floor(sec/60)).slice(-2)+":"+("0"+(sec%60)).slice(-2); }
+  // 分は2けたに そろえるだけで、切らない(100分をこえると 110分が10分と出ていた)
+  function fmtTime(sec){ var m=Math.floor(sec/60); return (m<10?"0"+m:String(m))+":"+("0"+(sec%60)).slice(-2); }
   function tickTimer(){ el("q-timer").textContent=fmtTime(Math.floor((Date.now()-timerStart)/1000)); }
   function startTimer(){ stopTimer(); timerStart=Date.now(); tickTimer(); timerId=setInterval(tickTimer,1000); }
-  function stopTimer(){ if(timerId){ clearInterval(timerId); timerId=null; } }
+  function stopTimer(){ if(timerId){ clearInterval(timerId); timerId=null; } hiddenAt=null; }
+  // 裏に回っていた時間は数えない
+  var hiddenAt=null;
+  function elapsedMs(){ return Math.max(0, (hiddenAt!==null?hiddenAt:Date.now())-timerStart); }
+  function pauseClock(){ if(timerId && hiddenAt===null) hiddenAt=Date.now(); }
+  function resumeClock(){ if(hiddenAt===null) return; timerStart+=Date.now()-hiddenAt; hiddenAt=null; tickTimer(); }
+  function fmtTook(ms){
+    var sec=Math.floor(ms/1000), h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s=sec%60;
+    return (h?h+"時間":"")+((h||m)?m+"分":"")+s+"秒";
+  }
 
   /* ---- 図の拡大 ---- */
   function openFig(src){ el("fig-img").src=src; el("fig-overlay").classList.add("show"); }
@@ -1377,7 +1541,7 @@
   /* ---- 記録のバックアップ(2026-11-11) ----
      機種変更で記録が消えないよう、記録を文字にしてコピー・貼り付けで戻せるようにする。
      Capacitor の WebView では <a download> が動かないので、ファイルではなくコピー方式 */
-  function backupString(){ return BK_PREFIX+JSON.stringify({ answers:save.answers, best:save.best, days:save.days }); }
+  function backupString(){ return BK_PREFIX+JSON.stringify({ answers:save.answers, best:save.best, days:save.days, marks:save.marks }); }
   function nn(v){ return (typeof v==="number" && v%1===0 && v>=0 && v<1e7) ? v : null; }
   // 貼り付けた文字を読む。読めなければ null。形の合うものだけ拾う
   function parseBackup(text){
@@ -1398,6 +1562,11 @@
     for(k in ds){
       var d=ds[k], dn=d&&nn(d.n), dc=d&&nn(d.c);
       if(/^\d{4}-\d\d-\d\d$/.test(k) && dn!==null && dc!==null && dc<=dn) out.days[k]={n:dn,c:dc};
+    }
+    out.marks=null;
+    if(o.marks && typeof o.marks==="object" && !Array.isArray(o.marks)){
+      out.marks={};
+      for(k in o.marks){ if(/^[ab]_[a-z0-9]+_\d+$/.test(k) && o.marks[k]) out.marks[k]=1; }
     }
     return out;
   }
@@ -1425,6 +1594,7 @@
     askBox("いまの学習記録は、貼り付けた記録に置きかわります。よろしいですか?", function(ok){
       if(!ok) return;
       save.answers=r.answers; save.best=r.best; save.days=r.days; save.decks={};
+      if(r.marks) save.marks=r.marks;
       persist(); renderHome();
       backupMsg("復元しました("+r.count+"問ぶんの記録)。");
     });
@@ -1433,9 +1603,9 @@
   function closeBackup(){ el("backup-overlay").classList.remove("show"); }
 
   function resetProgress(){
-    askBox("学習記録(解答数・正答率・ベストスコア・出題の残り)をすべて消します。よろしいですか?", function(ok){
+    askBox("学習記録(解答数・正答率・ベストスコア・出題の残り・見直す印)をすべて消します。よろしいですか?", function(ok){
       if(!ok) return;
-      save={ answers:{}, best:{}, decks:{}, days:{} };
+      save={ answers:{}, best:{}, decks:{}, days:{}, marks:{} };
       clearExamSave();
       persist(); renderHome();
     });
@@ -1513,6 +1683,7 @@
     if(el("pick-overlay").classList.contains("show")){ closePick(); return; }
     if(el("field-overlay").classList.contains("show")){ closeField(); return; }
     if(el("backup-overlay").classList.contains("show")){ closeBackup(); return; }
+    if(el("review-overlay").classList.contains("show")){ closeReview(); return; }
     var cur=activeScreen();
     if(cur==="result"){
       // 解説閲覧=「一覧にもどる」/ 採点結果から=「採点結果にもどる」/ ランダム演習・復習=「ホームへ」
@@ -1552,9 +1723,9 @@
     bodies:[
       "IPAの基本情報技術者試験の過去問を解いて、解説を読んで学ぶアプリです。\n科目A(旧午前)は平成27年度 春期〜令和元年度 秋期の10回・800問、科目BはIPAが公開している50問を収めています。\n本アプリはIPAとは関係のない非公式の学習ツールで、解説も本アプリ独自のものです。",
       "ホームの「📝 回を選んで挑戦」で、科目Aの回か、科目Bのセットをえらびます。\n1回分を問1から順に解き、答え合わせは最後にまとめて出ます。右上の時計は、かかった時間の目安です。\n分からない問題は「わからない」で飛ばせます(採点では不正解、学習記録には入りません)。「🔖 あとで見直す」を押した問題と飛ばした問題は、最後に「採点する」の前に もう一度 見直せます。\n採点結果には合格の目安(60%)が出て、マスを押すと その問題の解説を読めます。\n途中で左上の「✕」を押すと中断でき、その回の答えは記録されません。アプリを閉じただけなら、ホームの「▶ 本試験の続きから」で続きから解けます。",
-      "「🎲 ランダム演習」では、出す範囲を「科目A 全部」「テクノロジ系」「マネジメント系」「ストラテジ系」「科目B 全部」からえらびます。\n1問答えるごとに、正解は緑、間違いは赤で出て、解説に進みます。「次へ」で次の問題、「ホームへ」でホームにもどります。\n同じ範囲では、ひととおり出るまで同じ問題はくり返しません。\n科目Bだけを分野でしぼりたいときは「🎯 科目Bを分野で練習」から、分野をえらべます。",
+      "「🎲 ランダム演習」では、出す範囲を「科目A 全部」「テクノロジ系」「マネジメント系」「ストラテジ系」「科目B 全部」からえらびます。\n1問答えるごとに、正解は緑、間違いは赤で出て、解説に進みます。「次へ」で次の問題、「ホームへ」でホームにもどります。\n同じ範囲では、ひととおり出るまで同じ問題はくり返しません。\n「🔖 あとで見直す」で印を付けた問題は、「🔁 間違えた問題を復習」から、それだけを解けます。\n科目Bだけを分野でしぼりたいときは「🎯 科目Bを分野で練習」から、分野をえらべます。",
       "間違えた問題は「🔁 間違えた問題を復習」で、もう一度解けます。\n出るのは、最後に解いたときに間違えた問題です。正解すると、復習から外れます。\n図は、押すと大きく見られます。",
-      "「📖 解説を読む」では、回をえらぶと問題の一覧が出て、問題を押すと その解説を読めます。\n「前の問題」「次の問題」で順に読めます。\nここで読んでも、学習記録は変わりません。解説の下には、いつも出典が出ます。",
+      "「📖 解説を読む」では、回をえらぶと問題の一覧が出て、問題を押すと その解説を読めます。\n「前の問題」「次の問題」で順に読めます。\n上の枠に言葉を入れると、全部の回から問題を探せます。\nここで読んでも、学習記録は変わりません。解説の下には、いつも出典が出ます。",
       "学習記録(正答率・ベスト・復習する問題など)は、この端末の中だけに保存され、どこにも送られません。登録もいりません。\nホームのいちばん下の「学習記録をリセット」で、記録をすべて消せます(消す前に確かめます)。\n機種を変えるときは、ホームの下の「記録のバックアップ」で記録を文字にコピーし、新しい端末で貼り付けて戻せます。",
       "ホームのいちばん下の 🌙 を押すと夜の色、☀️ を押すと昼の色になります。\n文字が小さいときは、ホームの下の「文字の大きさ」で、標準・大・特大を切りかえられます。\nこの案内は、ホームの下のほうの「つかいかたを もう一度 見る」で、いつでも見られます。"
     ]
@@ -1618,7 +1789,14 @@
   el("backup-copy").addEventListener("click", copyBackup);
   el("backup-restore").addEventListener("click", restoreBackup);
   el("font-btn").addEventListener("click", nextFont);
-  el("btn-review").addEventListener("click", function(){ if(!el("btn-review").disabled) startReview(); });
+  el("btn-review").addEventListener("click", function(){ if(!el("btn-review").disabled) openReview(); });
+  el("review-wrong").addEventListener("click", function(){ if(el("review-wrong").disabled) return; closeReview(); startReview(); });
+  el("review-marks").addEventListener("click", function(){ closeReview(); startMarks(); });
+  el("review-cancel").addEventListener("click", closeReview);
+  el("mark-btn").addEventListener("click", function(){
+    if(current && (mode==="random" || mode==="review" || mode==="marks")) showMark(el("mark-btn"), toggleMark(current.qid));
+  });
+  el("search-input").addEventListener("input", function(){ clearTimeout(searchTimer); searchTimer=setTimeout(renderSearch, 250); });
   el("btn-browse").addEventListener("click", function(){
     if(el("btn-browse").disabled) return;
     mode="browse"; renderExams(); show("exams");
@@ -1659,7 +1837,10 @@
   el("browse-exams").addEventListener("click", function(){ mode="browse"; renderExams(); show("exams"); });
   el("browse-prev").addEventListener("click", function(){ if(browseIdx>0) showBrowse(browseIdx-1); });
   el("browse-next").addEventListener("click", function(){ if(browseIdx<browseSeq.length-1) showBrowse(browseIdx+1); });
-  el("browse-back").addEventListener("click", function(){ renderBrowseList(); show("browse"); });
+  el("browse-back").addEventListener("click", function(){
+    if(browseFrom==="search"){ show("exams"); return; }
+    renderBrowseList(); show("browse");
+  });
 
   /* ---- 起動 ---- */
   el("app-version").textContent="v"+VERSION;
@@ -1671,7 +1852,10 @@
     if(mode==="exam" && (cur==="quiz"||cur==="check")) saveExam(cur==="check"?"check":"quiz");
   }
   window.addEventListener("pagehide", saveOnLeave);
-  document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="hidden") saveOnLeave(); });
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState==="hidden"){ pauseClock(); saveOnLeave(); }
+    else resumeClock();
+  });
   setResultFoot(false);          // 解説画面のフッターは通常表示から始める
   load(); renderHome(); show("home");
   watchBack();                   // Android の戻るボタン(Play版だけ)
@@ -1693,6 +1877,7 @@
     kindOfTag:kindOfTag, qTagLabel:qTagLabel, sourceOf:sourceOf, markOf:markOf,
     openGuide:openGuide, guideDone:guideDone, GUIDE:GUIDE,
     fieldOf:fieldOf, FIELDS_B:FIELDS_B, weekStats:weekStats, renderWeek:renderWeek, resumeExam:resumeExam, readExamSave:readExamSave,
+    searchQids:searchQids, renderSearch:renderSearch, markedQids:markedQids, startMarks:startMarks, tallyCat:tallyCat, fmtTook:fmtTook,
     backupString:backupString, parseBackup:parseBackup, savedFont:savedFont, nextFont:nextFont,
     peek:function(){ return { guide:(guideOpen ? guideOpen.page() : -1), mode:mode, seq:seq, seqIdx:seqIdx, current:current, picks:picks,
       lastScore:lastScore, save:save, deckKey:deckKey, fromScore:fromScore, examTitle:examTitle,
